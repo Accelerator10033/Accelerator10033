@@ -43,7 +43,7 @@
       "exe": "D:/程序/AzurLaneAutoScript/toolkit/python.exe",
       "args": "gui.py --run alas",
       "workdir": "D:/程序/AzurLaneAutoScript",
-      "detect_mode": "script_exit",
+      "detect_mode": "keep",
       "game_process": "",
       "adb_package": "com.bilibili.azurlane",
       "check_command": "",
