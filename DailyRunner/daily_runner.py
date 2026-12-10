@@ -105,7 +105,7 @@ DEFAULT_TASKS = [
     },
     {
         "enabled": True, "name": "崩坏：星穹铁道", "lane": "PC", "script_name": "三月七小助手",
-        "exe": "", "args": "daily --after-finish Exit", "workdir": "", "detect_mode": "game_exit",
+        "exe": "", "args": "main --after-finish Exit", "workdir": "", "detect_mode": "game_exit",
         "game_process": "StarRail.exe", "adb_package": "",
         "check_command": "", "check_expect": "empty", "start_wait": 180,
         "timeout_minutes": 90, "fixed_seconds": 300, "emulator_exe": "", "emulator_args": "",
@@ -1777,8 +1777,9 @@ HELP_TEXT = """【三步开始用】
   另外还帮你加了一条「关闭游戏」，清完自动把方舟关掉。
 现在每款游戏都是"启动即自动跑"，不用你点任何按钮：
 - 原神 BetterGI：启动参数 --startOneDragon（直接执行一条龙）
-- 崩铁 三月七：用官方命令行入口 m7a.exe，参数 daily --after-finish Exit
-  （跑完每日实训并退出游戏；想跑完整流程就把 daily 改成 main）
+- 崩铁 三月七：用官方命令行入口 m7a.exe，参数 main --after-finish Exit
+  （main 是完整运行，会清体力+每日实训+领奖励，跑完退出游戏。
+  注意 daily 只做每日实训和领奖励，不清体力，别改成 daily）
 - 绝区零一条龙：用它自带的 Python 直接跑一条龙，
   （绕开启动器会弹的提权报错，跑完自动关游戏）
 - 终末地 MaaEnd：用官方命令行 --autostart --instance "快速日常" -q
