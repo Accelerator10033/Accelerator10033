@@ -43,7 +43,7 @@
       "exe": "<填你的安装路径>",
       "args": "gui.py --run alas",
       "workdir": "<填你的安装路径>",
-      "detect_mode": "script_exit",
+      "detect_mode": "keep",
       "game_process": "",
       "adb_package": "com.bilibili.azurlane",
       "check_command": "",
