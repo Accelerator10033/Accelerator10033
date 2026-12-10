@@ -50,6 +50,7 @@ DETECT_MODES = {
     "script_exit": "脚本自己退出",
     "game_exit": "游戏窗口关闭（推荐）",
     "adb_exit": "模拟器游戏关闭（推荐）",
+    "keep": "一直挂着（不结束脚本）",
     "command": "高级：命令判断",
     "fixed": "高级：固定时间",
 }
@@ -65,6 +66,7 @@ TREE_MODE = {
     "script_exit": "脚本退出",
     "game_exit": "游戏关闭",
     "adb_exit": "模拟器关闭",
+    "keep": "一直挂着",
     "command": "命令判断",
     "fixed": "固定时间",
 }
@@ -149,7 +151,7 @@ DEFAULT_TASKS = [
     },
     {
         "enabled": True, "name": "碧蓝航线 (UU模拟器)", "lane": "模拟器", "script_name": "ALAS",
-        "exe": "", "args": "", "workdir": "", "detect_mode": "adb_exit",
+        "exe": "", "args": "", "workdir": "", "detect_mode": "keep",
         "game_process": "", "adb_package": "com.bilibili.azurlane",
         "check_command": "", "check_expect": "empty", "start_wait": 240,
         "timeout_minutes": 90, "fixed_seconds": 300, "emulator_exe": "", "emulator_args": "",
@@ -1410,11 +1412,18 @@ class Runner(threading.Thread):
     def stop(self):
         self.stop_event.set()
         self.log("收到停止指令，正在结束所有轨道的脚本...", "WARN")
+        kept = 0
         for ctx in list(self.lanes.values()):
+            if ctx.get("keep"):
+                kept += 1
+                continue  # 「一直挂着」的脚本（如 ALAS）不受停止指令影响
             for key in ("proc", "emu_proc"):
                 proc = ctx.get(key)
                 if proc and proc.poll() is None:
                     terminate_tree(proc.pid)
+        if kept:
+            self.log("有 %d 个脚本设为「一直挂着」，没有被关闭；需要时请自行关闭它的窗口" % kept,
+                     "INFO")
 
     def poll_until(self, check, timeout):
         """check 返回 None 表示继续等待，否则返回结果。返回 (状态, 值)。"""
@@ -1560,7 +1569,12 @@ class Runner(threading.Thread):
         mode = task.get("detect_mode", "script_exit")
         result = "正常"
 
-        if mode == "fixed":
+        if mode == "keep":
+            # 常驻脚本（如 ALAS）：启动后一直挂着，不等待退出，也不结束它
+            ctx["keep"] = True
+            log("设为「一直挂着」：本程序不会关闭它，也不会等它退出", "OK")
+            result = "保持运行"
+        elif mode == "fixed":
             seconds = int(task.get("fixed_seconds") or 0)
             if seconds <= 0:
                 seconds = 300
@@ -1785,7 +1799,8 @@ HELP_TEXT = """【三步开始用】
 - 终末地 MaaEnd：用官方命令行 --autostart --instance "快速日常" -q
   （自动跑"快速日常"预设，跑完退出）
 - 碧蓝航线 ALAS：用它自带的 Python 加 --run alas 直接启动任务，
-  跑 30 分钟后自动结束（这是常驻脚本，不会像其它游戏那样自己关游戏）。
+  完成方式已设为「一直挂着（不结束脚本）」：清日常跑完后 ALAS 继续运行，
+  本程序不会关闭它，点「停止」也不会关；要停请自己在 ALAS 窗口里操作。
   注意：入口必须保持 toolkit/python.exe，不要改成 Alas.exe —— 后者只会检查更新
   然后直接退出，不会启动任务（表现就是"双击没反应"）。
 
@@ -2073,7 +2088,7 @@ class App(tk.Tk):
         row = self._section(parent, "第二步：怎么算清完了（已填好，一般不用改）", row)
         row = self._combo(parent, "完成方式", "detect_mode", row,
                           [DETECT_MODES[k] for k in DETECT_MODES])
-        ttk.Label(parent, text="保持默认就行，已经按游戏填好了。",
+        ttk.Label(parent, text="保持默认就行；选「一直挂着」的脚本不会被本程序关闭。",
                   font=("Segoe UI", 9), foreground="#8A8A8A").grid(
                       row=row, column=1, sticky="w", padx=(0, 6), pady=(0, 4))
         row += 1
