@@ -9,6 +9,7 @@ import copy
 import ctypes
 import glob
 import json
+import math
 import os
 import queue
 import re
@@ -37,6 +38,43 @@ CONFIG_PATH = Path(__file__).resolve().with_name("config.json")
 def hidden_flags(extra=0):
     """让子进程完全不弹黑色控制台窗口。"""
     return CREATE_NO_WINDOW | extra
+
+
+# 现代化配色：深色导航 + 浅色卡片 + 紫色强调色
+UI = {
+    "bg": "#F3F5FA",
+    "surface": "#FFFFFF",
+    "surface_alt": "#FAFBFE",
+    "line": "#E4E8F1",
+    "text": "#202438",
+    "muted": "#7C8598",
+    "accent": "#6C5CE7",
+    "accent_deep": "#5747D2",
+    "accent_soft": "#F0EEFF",
+    "accent_line": "#DCD6FF",
+    "nav": "#1E2233",
+    "nav_hover": "#2B3046",
+    "ok": "#1E9E6A",
+    "warn": "#D98A2B",
+    "err": "#D95252",
+    "pc": "#6C5CE7",
+    "emu": "#12A5A5",
+}
+
+
+def round_poly(canvas, x1, y1, x2, y2, r=10, **kw):
+    """用近似圆角多边形画卡片，避免依赖第三方圆角控件。"""
+    r = max(0, min(r, (x2 - x1) / 2, (y2 - y1) / 2))
+    pts = []
+    # 依次：左上 180→270，右上 270→360，右下 0→90，左下 90→180
+    corners = ((x1 + r, y1 + r, 180), (x2 - r, y1 + r, 270),
+               (x2 - r, y2 - r, 0), (x1 + r, y2 - r, 90))
+    for cx, cy, start in corners:
+        for a in range(start, start + 91, 15):
+            rad = a * 3.1415926 / 180
+            pts.extend((cx + r * math.cos(rad),
+                        cy + r * math.sin(rad)))
+    return canvas.create_polygon(pts, smooth=True, **kw)
 
 
 def sub_kwargs(extra_flags=0):
@@ -801,6 +839,49 @@ class RoundButton(tk.Canvas):
         else:
             self.itemconfigure("bg", fill=self.fill)
             self.itemconfigure(self.label, fill=self.fg)
+
+
+class NavButton(tk.Canvas):
+    """侧边导航按钮：图标 + 文案，选中态使用强调色。"""
+
+    def __init__(self, master, icon, text, command=None, width=92, height=62):
+        super().__init__(master, width=width, height=height, bg=UI["nav"],
+                         highlightthickness=0, bd=0)
+        self.command = command
+        self.active = False
+        self.bg_shape = round_poly(self, 8, 6, width - 8, height - 6, 12,
+                                   fill=UI["nav"], outline="")
+        self.icon_item = self.create_text(width / 2, height / 2 - 9, text=icon,
+                                          font=("Segoe UI", 15), fill="#AEB6CA")
+        self.text_item = self.create_text(width / 2, height / 2 + 12, text=text,
+                                          font=("Segoe UI", 9), fill="#AEB6CA")
+        self.tag_raise(self.icon_item)
+        self.tag_raise(self.text_item)
+        self.bind("<Button-1>", self._click)
+        self.bind("<Enter>", self._enter)
+        self.bind("<Leave>", self._leave)
+        self.set_active(False)
+
+    def _click(self, _event=None):
+        if self.command:
+            self.command()
+
+    def _enter(self, _event=None):
+        if not self.active:
+            self.itemconfigure(self.bg_shape, fill=UI["nav_hover"])
+            self.configure(cursor="hand2")
+
+    def _leave(self, _event=None):
+        self.set_active(self.active)
+
+    def set_active(self, active):
+        self.active = bool(active)
+        self.itemconfigure(self.bg_shape,
+                           fill=UI["accent"] if self.active else UI["nav"])
+        color = "#FFFFFF" if self.active else "#AEB6CA"
+        self.itemconfigure(self.icon_item, fill=color)
+        self.itemconfigure(self.text_item, fill=color)
+        self.configure(cursor="")
 
 
 def now_str():
@@ -1869,155 +1950,219 @@ class App(tk.Tk):
 
     # ---------- UI 构建 ----------
     def _apply_theme(self):
-        self.configure(bg="#FFFFFF")
+        self.configure(bg=UI["bg"])
         s = ttk.Style()
         s.theme_use("clam")
         font = ("Segoe UI", 10)
-        s.configure(".", font=font, background="#FFFFFF", foreground="#1A1A1A")
-        s.configure("TFrame", background="#FFFFFF")
-        s.configure("TLabel", background="#FFFFFF", foreground="#1A1A1A", font=font)
-        s.configure("TEntry", fieldbackground="#FFFFFF", foreground="#1A1A1A",
-                    insertcolor="#0067C0", padding=5, borderwidth=1,
-                    lightcolor="#D6D6D6", darkcolor="#D6D6D6")
-        s.map("TEntry", bordercolor=[("focus", "#0067C0")])
+        s.configure(".", font=font, background=UI["surface"], foreground=UI["text"])
+        s.configure("TFrame", background=UI["surface"])
+        s.configure("TLabel", background=UI["surface"], foreground=UI["text"], font=font)
+        s.configure("TEntry", fieldbackground="#FFFFFF", foreground=UI["text"],
+                    insertcolor=UI["accent"], padding=8, borderwidth=1,
+                    lightcolor=UI["line"], darkcolor=UI["line"])
+        s.map("TEntry", bordercolor=[("focus", UI["accent"])])
         s.configure("TCombobox", fieldbackground="#FFFFFF", background="#FFFFFF",
-                    foreground="#1A1A1A", padding=5, borderwidth=1,
-                    lightcolor="#D6D6D6", darkcolor="#D6D6D6")
+                    foreground=UI["text"], padding=7, borderwidth=1,
+                    lightcolor=UI["line"], darkcolor=UI["line"])
         s.configure("Treeview", background="#FFFFFF", fieldbackground="#FFFFFF",
-                    foreground="#1A1A1A", borderwidth=0, rowheight=30, font=font)
-        s.configure("Treeview.Heading", background="#F7F7F7", foreground="#5B5B5B",
-                    font=("Segoe UI", 9, "bold"), borderwidth=0, relief="flat",
-                    padding=(6, 7))
-        s.map("Treeview", background=[("selected", "#E9F2FC")],
-              foreground=[("selected", "#0067C0")])
-        s.configure("TNotebook", background="#FFFFFF", borderwidth=0, tabmargins=(10, 8, 0, 0))
-        s.configure("TNotebook.Tab", background="#F4F4F4", foreground="#5B5B5B",
-                    padding=(16, 8), font=font, borderwidth=0)
-        s.map("TNotebook.Tab", background=[("selected", "#FFFFFF")],
-              foreground=[("selected", "#0067C0")])
-        s.configure("Vertical.TScrollbar", background="#E4E4E4", troughcolor="#FFFFFF",
-                    borderwidth=0, arrowcolor="#666666")
+                    foreground=UI["text"], borderwidth=0, rowheight=30, font=font)
+        s.configure("TNotebook", background=UI["surface"], borderwidth=0)
+        s.configure("Card.TNotebook", background=UI["surface"], borderwidth=0)
+        # 隐藏原生标签栏，改用侧边导航切换
+        s.layout("Card.TNotebook", [("Card.TNotebook.client", {"sticky": "nswe"})])
+        s.configure("Card.TFrame", background=UI["surface"])
+        s.configure("Vertical.TScrollbar", background="#D8DDE8", troughcolor=UI["surface"],
+                    borderwidth=0, arrowcolor=UI["muted"])
 
     def _build_ui(self):
-        header = tk.Frame(self, bg="#FFFFFF", height=82)
+        # 顶部标题区
+        header = tk.Frame(self, bg=UI["surface"], height=92)
         header.pack(side="top", fill="x")
         header.pack_propagate(False)
-        tk.Label(header, text="日常脚本顺序管理器", font=("Segoe UI Semibold", 17),
-                 bg="#FFFFFF", fg="#1A1A1A").place(x=22, y=13)
-        tk.Label(header, text="按顺序清日常 · 完成一个游戏再进入下一个",
-                 font=("Segoe UI", 9), bg="#FFFFFF", fg="#7A7A7A").place(x=22, y=45)
+        tk.Frame(header, bg=UI["accent"], width=5).pack(side="left", fill="y")
+        title_box = tk.Frame(header, bg=UI["surface"])
+        title_box.pack(side="left", fill="y", padx=(22, 0), pady=16)
+        tk.Label(title_box, text="日常脚本管理器", font=("Segoe UI Semibold", 19),
+                 bg=UI["surface"], fg=UI["text"]).pack(anchor="w")
+        tk.Label(title_box, text="多轨道并行 · 一键清日常 · 自动检测更新",
+                 font=("Segoe UI", 10), bg=UI["surface"], fg=UI["muted"]).pack(anchor="w", pady=(3, 0))
         self.status = tk.StringVar(value="空闲 — 请先填写脚本路径")
-        self.status_lbl = tk.Label(header, textvariable=self.status, font=("Segoe UI", 9),
-                                   bg="#EFF6FC", fg="#0067C0", padx=12, pady=5)
-        self.status_lbl.place(relx=1.0, x=-22, y=26, anchor="ne")
-        tk.Frame(self, bg="#E8E8E8", height=1).pack(side="top", fill="x")
+        self.status_lbl = tk.Label(header, textvariable=self.status, font=("Segoe UI", 10),
+                                   bg=UI["accent_soft"], fg=UI["accent"],
+                                   padx=16, pady=7)
+        self.status_lbl.pack(side="right", padx=24)
+        tk.Frame(self, bg=UI["line"], height=1).pack(side="top", fill="x")
 
-        toolbar = tk.Frame(self, bg="#FFFFFF", padx=20, pady=9)
-        toolbar.pack(side="top", fill="x")
-        self.btn_start = RoundButton(toolbar, "开始顺序运行", lambda: self._run(False),
-                                     width=132, fill="#0067C0", active="#005AAD",
-                                     fg="#FFFFFF", font=("Segoe UI", 10, "bold"))
+        body = tk.Frame(self, bg=UI["bg"])
+        body.pack(side="top", fill="both", expand=True)
+
+        # 深色侧边导航
+        nav = tk.Frame(body, bg=UI["nav"], width=104)
+        nav.pack(side="left", fill="y")
+        nav.pack_propagate(False)
+        logo = tk.Frame(nav, bg=UI["nav"])
+        logo.pack(fill="x", pady=(18, 14))
+        logo_canvas = tk.Canvas(logo, width=52, height=52, bg=UI["nav"], highlightthickness=0)
+        round_poly(logo_canvas, 2, 2, 50, 50, 14, fill=UI["accent"], outline="")
+        logo_canvas.create_text(26, 27, text="DR", font=("Segoe UI Semibold", 16), fill="#FFFFFF")
+        logo_canvas.pack()
+        tk.Label(nav, text="DAILY\nRUNNER", font=("Segoe UI", 8, "bold"),
+                 bg=UI["nav"], fg="#C9CFDD", justify="center").pack(pady=(6, 12))
+
+        self.nav_buttons = {}
+        nav_items = (
+            ("tasks", "▤", "任务", lambda: self._nav_to("tasks")),
+            ("update", "⟳", "更新", self._check_updates_clicked),
+            ("settings", "⚙", "设置", lambda: self._nav_to("settings")),
+            ("help", "?", "说明", lambda: self._nav_to("help")),
+            ("log", "≡", "日志", lambda: self.log_text.focus_set()),
+        )
+        for key, icon, text, cmd in nav_items:
+            btn = NavButton(nav, icon, text, cmd)
+            btn.pack(pady=(0, 6))
+            self.nav_buttons[key] = btn
+        self.nav_buttons["tasks"].set_active(True)
+        tk.Label(nav, text="v1.0", font=("Segoe UI", 8),
+                 bg=UI["nav"], fg="#6E768D").pack(side="bottom", pady=14)
+
+        # 右侧内容
+        content = tk.Frame(body, bg=UI["bg"])
+        content.pack(side="left", fill="both", expand=True)
+
+        toolbar = tk.Frame(content, bg=UI["surface"], padx=18, pady=10)
+        toolbar.pack(side="top", fill="x", padx=18, pady=(16, 10))
+        self.btn_start = RoundButton(toolbar, "一键运行", lambda: self._run(False),
+                                     width=118, height=36, fill=UI["accent"],
+                                     active=UI["accent_deep"], fg="#FFFFFF",
+                                     font=("Segoe UI", 10, "bold"), radius=10)
         self.btn_start.pack(side="left", padx=(0, 8))
-        RoundButton(toolbar, "测试选中任务", lambda: self._run(True), width=110).pack(side="left", padx=(0, 8))
-        self.btn_stop = RoundButton(toolbar, "停止", self._stop, width=66)
+        RoundButton(toolbar, "测试选中", lambda: self._run(True), width=94, height=36,
+                    fill=UI["accent_soft"], active=UI["accent_line"],
+                    fg=UI["accent"], radius=10).pack(side="left", padx=(0, 8))
+        self.btn_stop = RoundButton(toolbar, "停止", self._stop, width=68, height=36,
+                                    radius=10)
         self.btn_stop.set_state("disabled")
         self.btn_stop.pack(side="left", padx=(0, 8))
-        RoundButton(toolbar, "保存配置", self._save_clicked, width=88).pack(side="left", padx=(0, 8))
-        RoundButton(toolbar, "检查 / 更新", self._check_updates_clicked, width=104,
-                    fill="#E8F2FC", active="#D3E7FA").pack(side="left", padx=(0, 8))
-        RoundButton(toolbar, "打开配置目录", self._open_folder, width=106).pack(side="left", padx=(0, 8))
+        RoundButton(toolbar, "保存配置", self._save_clicked, width=88, height=36,
+                    radius=10).pack(side="left", padx=(0, 8))
+        RoundButton(toolbar, "检查 / 更新", self._check_updates_clicked, width=104, height=36,
+                    fill=UI["accent_soft"], active=UI["accent_line"],
+                    fg=UI["accent"], radius=10).pack(side="left", padx=(0, 8))
+        RoundButton(toolbar, "配置目录", self._open_folder, width=82, height=36,
+                    radius=10).pack(side="left")
         self.btn_admin = RoundButton(toolbar, self._admin_text(), self._ask_elevate,
-                                     width=126, height=34)
+                                     width=126, height=36, radius=10)
         self.btn_admin.pack(side="right")
         self._paint_admin_button()
 
-        main = tk.Frame(self, bg="#FFFFFF")
-        main.pack(side="top", fill="both", expand=True)
+        main = tk.Frame(content, bg=UI["bg"])
+        main.pack(side="top", fill="both", expand=True, padx=18)
 
-        left = tk.Frame(main, bg="#FFFFFF", highlightbackground="#E6E6E6",
-                        highlightthickness=1, width=560)
-        left.pack(side="left", fill="y", padx=(20, 8), pady=(6, 6))
+        # 左：任务卡片列表
+        left = tk.Frame(main, bg=UI["surface"], highlightbackground=UI["line"],
+                        highlightthickness=1, width=540)
+        left.pack(side="left", fill="both", padx=(0, 10), pady=(0, 10))
         left.pack_propagate(False)
-        ttk.Label(left, text="任务列表  ·  从上到下依次运行",
-                  font=("Segoe UI Semibold", 11)).pack(anchor="w", padx=14, pady=(14, 8))
-        tree_frame = tk.Frame(left, bg="#FFFFFF")
-        tree_frame.pack(fill="both", expand=True, padx=10)
-        self.tree = ttk.Treeview(tree_frame, columns=("no", "on", "name", "script", "mode"),
-                                 show="headings", selectmode="browse")
-        for col, text, width in (("no", "顺序", 44), ("on", "启用", 44), ("name", "游戏", 140),
-                                 ("script", "脚本", 200), ("mode", "完成检测", 130)):
-            self.tree.heading(col, text=text)
-            self.tree.column(col, width=width, anchor="center" if col in ("no", "on") else "w")
-        self.tree.tag_configure("off", foreground="#A0A0A0")
-        sb = ttk.Scrollbar(tree_frame, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=sb.set)
-        self.tree.pack(side="left", fill="both", expand=True)
-        sb.pack(side="right", fill="y")
-        self.tree.bind("<ButtonPress-1>", self._on_press)
-        self.tree.bind("<B1-Motion>", self._drag_motion)
-        self.tree.bind("<ButtonRelease-1>", self._drag_drop)
-        ttk.Label(left, text="提示：直接拖动行调整顺序，点“启用”列可开关任务",
-                  font=("Segoe UI", 9), foreground="#8A8A8A").pack(anchor="w", padx=14, pady=(8, 2))
+        head = tk.Frame(left, bg=UI["surface"])
+        head.pack(fill="x", padx=16, pady=(14, 6))
+        tk.Label(head, text="任务队列", font=("Segoe UI Semibold", 13),
+                 bg=UI["surface"], fg=UI["text"]).pack(side="left")
+        self.task_count_var = tk.StringVar(value="")
+        tk.Label(head, textvariable=self.task_count_var, font=("Segoe UI", 9),
+                 bg=UI["surface"], fg=UI["muted"]).pack(side="right")
+        tk.Label(left, text="拖动卡片调整顺序 · 点右侧开关启用 / 停用",
+                 font=("Segoe UI", 9), bg=UI["surface"], fg=UI["muted"]).pack(
+                     anchor="w", padx=16, pady=(0, 6))
+        list_frame = tk.Frame(left, bg=UI["surface"])
+        list_frame.pack(fill="both", expand=True, padx=(10, 4))
+        self.task_canvas = tk.Canvas(list_frame, bg=UI["surface"], highlightthickness=0)
+        self.task_scroll = ttk.Scrollbar(list_frame, orient="vertical",
+                                         command=self.task_canvas.yview)
+        self.task_canvas.configure(yscrollcommand=self.task_scroll.set)
+        self.task_canvas.pack(side="left", fill="both", expand=True)
+        self.task_scroll.pack(side="right", fill="y")
+        self.card_bounds = []
+        self.task_canvas.bind("<ButtonPress-1>", self._on_press)
+        self.task_canvas.bind("<B1-Motion>", self._drag_motion)
+        self.task_canvas.bind("<ButtonRelease-1>", self._drag_drop)
+        self.task_canvas.bind("<MouseWheel>",
+                              lambda e: self.task_canvas.yview_scroll(int(-e.delta / 120), "units"))
 
-        btns = tk.Frame(left, bg="#FFFFFF")
-        btns.pack(fill="x", padx=12, pady=(8, 4))
-        for text, cmd, w in (("编辑", self._edit_selected, 60), ("新增", self._add_task, 60),
-                             ("删除", self._delete_task, 60), ("复制", self._copy_task, 60)):
+        btns = tk.Frame(left, bg=UI["surface"])
+        btns.pack(fill="x", padx=12, pady=(6, 4))
+        for text, cmd, w in (("编辑", self._edit_selected, 58), ("新增", self._add_task, 58),
+                             ("删除", self._delete_task, 58), ("复制", self._copy_task, 58)):
             RoundButton(btns, text, cmd, width=w, height=30,
-                        fill="#F5F5F5", active="#E9E9E9").pack(side="left", padx=(0, 5))
-        btns2 = tk.Frame(left, bg="#FFFFFF")
+                        fill=UI["surface_alt"], active=UI["line"],
+                        fg=UI["text"], radius=8).pack(side="left", padx=(0, 5))
+        btns2 = tk.Frame(left, bg=UI["surface"])
         btns2.pack(fill="x", padx=12, pady=(0, 12))
-        for text, cmd, w in (("上移", lambda: self._move(-1), 70), ("下移", lambda: self._move(1), 70),
-                             ("启用 / 停用", self._toggle_selected, 100)):
+        for text, cmd, w in (("上移", lambda: self._move(-1), 62),
+                             ("下移", lambda: self._move(1), 62),
+                             ("启用 / 停用", self._toggle_selected, 104)):
             RoundButton(btns2, text, cmd, width=w, height=30,
-                        fill="#F5F5F5", active="#E9E9E9").pack(side="left", padx=(0, 5))
+                        fill=UI["surface_alt"], active=UI["line"],
+                        fg=UI["text"], radius=8).pack(side="left", padx=(0, 5))
 
-        right = tk.Frame(main, bg="#FFFFFF", highlightbackground="#E6E6E6", highlightthickness=1)
-        right.pack(side="left", fill="both", expand=True, padx=(8, 20), pady=(6, 6))
-        nb = ttk.Notebook(right)
-        nb.pack(fill="both", expand=True, padx=8, pady=8)
+        # 右：表单卡片
+        right = tk.Frame(main, bg=UI["surface"], highlightbackground=UI["line"],
+                         highlightthickness=1)
+        right.pack(side="left", fill="both", expand=True, pady=(0, 10))
+        self.nb = ttk.Notebook(right, style="Card.TNotebook")
+        self.nb.pack(fill="both", expand=True, padx=10, pady=10)
 
-        basic_outer, basic = self._scroll_frame(nb)
-        nb.add(basic_outer, text="  任务设置  ")
+        basic_outer, basic = self._scroll_frame(self.nb)
+        self.nb.add(basic_outer, text="任务设置")
         self._build_task_tab(basic)
 
-        glob = ttk.Frame(nb, padding=14)
-        nb.add(glob, text="  全局设置  ")
+        glob = ttk.Frame(self.nb, style="Card.TFrame", padding=14)
+        self.nb.add(glob, text="全局设置")
         self._build_global_tab(glob)
 
-        help_frame = ttk.Frame(nb)
-        nb.add(help_frame, text="  使用说明  ")
+        help_frame = ttk.Frame(self.nb, style="Card.TFrame")
+        self.nb.add(help_frame, text="使用说明")
         help_text = scrolledtext.ScrolledText(
-            help_frame, wrap="word", font=("Segoe UI", 10), bg="#FFFFFF", fg="#1A1A1A",
-            insertbackground="#0067C0", relief="flat",
-            highlightbackground="#E6E6E6", highlightthickness=1)
+            help_frame, wrap="word", font=("Segoe UI", 10), bg=UI["surface"],
+            fg=UI["text"], insertbackground=UI["accent"], relief="flat",
+            highlightthickness=0, padx=12, pady=10)
         help_text.pack(fill="both", expand=True)
         help_text.insert("1.0", HELP_TEXT)
         help_text.configure(state="disabled")
 
-        logframe = tk.Frame(self, bg="#FFFFFF", highlightbackground="#E6E6E6",
+        # 底部日志
+        logframe = tk.Frame(content, bg=UI["surface"], highlightbackground=UI["line"],
                             highlightthickness=1, padx=14, pady=8)
-        logframe.pack(side="bottom", fill="x", padx=20, pady=(0, 16))
-        head = tk.Frame(logframe, bg="#FFFFFF")
+        logframe.pack(side="bottom", fill="x", padx=18, pady=(0, 16))
+        head = tk.Frame(logframe, bg=UI["surface"])
         head.pack(fill="x")
-        ttk.Label(head, text="运行日志", font=("Segoe UI Semibold", 11)).pack(side="left")
+        tk.Label(head, text="运行日志", font=("Segoe UI Semibold", 11),
+                 bg=UI["surface"], fg=UI["text"]).pack(side="left")
         RoundButton(head, "清空日志", self._clear_log, width=74, height=28,
-                    fill="#F5F5F5", active="#E9E9E9").pack(side="right")
+                    fill=UI["surface_alt"], active=UI["line"],
+                    fg=UI["text"], radius=8).pack(side="right")
         self.log_text = scrolledtext.ScrolledText(
-            logframe, height=8, wrap="none", font=("Consolas", 9), bg="#FFFFFF", fg="#1A1A1A",
-            insertbackground="#0067C0", relief="flat",
-            highlightbackground="#E6E6E6", highlightthickness=1)
+            logframe, height=7, wrap="none", font=("Consolas", 9),
+            bg=UI["surface_alt"], fg=UI["text"],
+            insertbackground=UI["accent"], relief="flat",
+            highlightthickness=0, padx=8, pady=6)
         self.log_text.pack(fill="both", expand=True)
         self.log_text.configure(state="disabled")
-        for tag, color in (("INFO", "#3A3A3A"), ("OK", "#0A7A28"),
-                           ("WARN", "#B26A00"), ("ERR", "#C00000")):
+        for tag, color in (("INFO", "#4A5266"), ("OK", UI["ok"]),
+                           ("WARN", UI["warn"]), ("ERR", UI["err"])):
             self.log_text.tag_configure(tag, foreground=color)
 
+    def _nav_to(self, key):
+        pages = {"tasks": 0, "settings": 1, "help": 2}
+        if key in pages:
+            self.nb.select(pages[key])
+            for name, btn in self.nav_buttons.items():
+                btn.set_active(name == key)
+
     def _scroll_frame(self, parent):
-        outer = ttk.Frame(parent)
-        canvas = tk.Canvas(outer, highlightthickness=0, bg="#FFFFFF")
+        outer = ttk.Frame(parent, style="Card.TFrame")
+        canvas = tk.Canvas(outer, highlightthickness=0, bg=UI["surface"])
         sb = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
-        inner = ttk.Frame(canvas, padding=(0, 6, 6, 6))
+        inner = ttk.Frame(canvas, style="Card.TFrame", padding=(4, 6, 8, 6))
         inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         win_id = canvas.create_window((0, 0), window=inner, anchor="nw")
         canvas.bind("<Configure>", lambda e: canvas.itemconfig(win_id, width=e.width))
@@ -2030,7 +2175,7 @@ class App(tk.Tk):
 
     def _section(self, parent, text, row):
         ttk.Label(parent, text=text, font=("Segoe UI Semibold", 10),
-                  foreground="#0067C0").grid(row=row, column=0, columnspan=3,
+                  foreground="#6C5CE7").grid(row=row, column=0, columnspan=3,
                                              sticky="w", pady=(14, 4), padx=6)
         return row + 1
 
@@ -2043,7 +2188,7 @@ class App(tk.Tk):
         self.vars[key] = var
         if browse:
             RoundButton(parent, browse, lambda: self._browse(key), width=62, height=28,
-                        fill="#EFF6FC", active="#DDEBF8", fg="#0067C0").grid(
+                        fill=UI["accent_soft"], active=UI["accent_line"], fg=UI["accent"]).grid(
                             row=row, column=2, sticky="w", pady=3)
         parent.columnconfigure(1, weight=1)
         return row + 1
@@ -2070,7 +2215,7 @@ class App(tk.Tk):
         self._adv_visible = True
 
         ttk.Label(parent, text="只需填「游戏名称」和「脚本路径」，其他保持默认。",
-                  font=("Segoe UI", 9, "bold"), foreground="#0067C0").grid(
+                  font=("Segoe UI", 9, "bold"), foreground="#6C5CE7").grid(
                       row=0, column=0, columnspan=3, sticky="w", padx=10, pady=(4, 4))
 
         row = 1
@@ -2108,7 +2253,7 @@ class App(tk.Tk):
         btn_row = row
         self.btn_advanced = RoundButton(parent, "展开高级设置 ▾", self._toggle_advanced,
                                         width=132, height=28,
-                                        fill="#EFF6FC", active="#DDEBF8", fg="#0067C0")
+                                        fill=UI["accent_soft"], active=UI["accent_line"], fg=UI["accent"])
         self.btn_advanced.grid(row=row, column=0, columnspan=3, sticky="w", padx=10, pady=4)
         self.adv_rows.append(btn_row)
         row += 1
@@ -2141,7 +2286,7 @@ class App(tk.Tk):
         r = row
         row = adv_field("固定运行时间(秒)", "fixed_seconds", row)
         RoundButton(parent, "查进程", self._show_processes, width=62, height=28,
-                    fill="#EFF6FC", active="#DDEBF8", fg="#0067C0").grid(
+                    fill=UI["accent_soft"], active=UI["accent_line"], fg=UI["accent"]).grid(
                         row=r, column=2, sticky="w", pady=3)
         row = adv_section("高级：自动点「开始」（脚本要手动点开始才跑时用）", row)
         r = row
@@ -2150,10 +2295,10 @@ class App(tk.Tk):
         r = row
         ttk.Label(parent, text="开始按钮位置").grid(row=r, column=0, sticky="w", padx=(8, 4), pady=3)
         self.click_var = tk.StringVar(value="还没标定")
-        ttk.Label(parent, textvariable=self.click_var, foreground="#0067C0").grid(
+        ttk.Label(parent, textvariable=self.click_var, foreground="#6C5CE7").grid(
             row=r, column=1, sticky="w", padx=(0, 6), pady=3)
         RoundButton(parent, "标定", self._calibrate_click, width=62, height=28,
-                    fill="#EFF6FC", active="#DDEBF8", fg="#0067C0").grid(
+                    fill=UI["accent_soft"], active=UI["accent_line"], fg=UI["accent"]).grid(
                         row=r, column=2, sticky="w", pady=3)
         self.adv_rows.append(r)
         row += 1
@@ -2232,7 +2377,7 @@ class App(tk.Tk):
     def _build_global_tab(self, parent):
         row = 0
         ttk.Label(parent, text="这页基本不用改，只有模拟器识别不了时才填 ADB 路径。",
-                  font=("Segoe UI", 9, "bold"), foreground="#0067C0").grid(
+                  font=("Segoe UI", 9, "bold"), foreground="#6C5CE7").grid(
                       row=row, column=0, columnspan=3, sticky="w", padx=10, pady=(4, 6))
         row = 1
         row = self._section(parent, "一般不用动", row)
@@ -2321,17 +2466,60 @@ class App(tk.Tk):
                 var.set(str(value))
 
     def _refresh_list(self):
-        for item in self.tree.get_children():
-            self.tree.delete(item)
-        for i, task in enumerate(self.cfg["tasks"]):
-            self.tree.insert("", "end", iid=str(i),
-                             values=(str(i + 1),
-                                     "✓" if task.get("enabled") else "—",
-                                     task.get("name", ""), task.get("script_name", ""),
-                                     TREE_MODE.get(task.get("detect_mode"), "")),
-                             tags=("off",) if not task.get("enabled") else ())
-        if self.cfg["tasks"]:
-            self.tree.selection_set(str(min(self.index, len(self.cfg["tasks"]) - 1)))
+        """把任务列表画成现代卡片，保留原有的点击/拖动交互。"""
+        c = self.task_canvas
+        c.delete("all")
+        self.card_bounds = []
+        w = max(c.winfo_width(), 420)
+        x1, x2 = 12, w - 14
+        h, gap, top = 82, 10, 10
+        tasks = self.cfg["tasks"]
+        self.task_count_var.set("共 %d 个任务" % len(tasks))
+        for i, task in enumerate(tasks):
+            y1 = top + i * (h + gap)
+            y2 = y1 + h
+            lane = (task.get("lane") or "PC").strip() or "PC"
+            lane_color = UI["emu"] if lane != "PC" else UI["pc"]
+            enabled = bool(task.get("enabled", True))
+            selected = i == self.index
+
+            round_poly(c, x1 + 1, y1 + 3, x2 + 1, y2 + 3, 14,
+                       fill="#E8ECF5", outline="")
+            round_poly(c, x1, y1, x2, y2, 14,
+                       fill=UI["accent_soft"] if selected else UI["surface"],
+                       outline=UI["accent"] if selected else UI["line"],
+                       width=2 if selected else 1)
+            c.create_rectangle(x1 + 1, y1 + 16, x1 + 5, y2 - 16, fill=lane_color, outline="")
+            round_poly(c, x1 + 14, y1 + 17, x1 + 46, y1 + 49, 12,
+                       fill=UI["accent"] if selected else lane_color, outline="")
+            c.create_text(x1 + 30, y1 + 33, text=str(i + 1),
+                          font=("Segoe UI Semibold", 12), fill="#FFFFFF")
+
+            name = task.get("name", "") or "未命名"
+            script = task.get("script_name", "") or "未设置脚本"
+            mode = TREE_MODE.get(task.get("detect_mode"), "")
+            c.create_text(x1 + 60, y1 + 27,
+                          text=name if len(name) <= 22 else name[:21] + "…",
+                          font=("Segoe UI Semibold", 12),
+                          fill=UI["text"] if enabled else UI["muted"], anchor="w")
+            c.create_text(x1 + 60, y1 + 51,
+                          text="%s  ·  %s" % (script[:18], mode),
+                          font=("Segoe UI", 9), fill=UI["muted"], anchor="w")
+
+            pill_x = x2 - 176
+            round_poly(c, pill_x, y1 + 17, pill_x + 66, y1 + 43, 12,
+                       fill=lane_color, outline="")
+            c.create_text(pill_x + 33, y1 + 30, text=lane[:6],
+                          font=("Segoe UI", 9, "bold"), fill="#FFFFFF")
+
+            sx1, sx2 = x2 - 84, x2 - 18
+            sy1, sy2 = y1 + 32, y1 + 54
+            round_poly(c, sx1, sy1, sx2, sy2, 11,
+                       fill=UI["ok"] if enabled else "#D7DCE7", outline="")
+            cx = sx2 - 11 if enabled else sx1 + 11
+            c.create_oval(cx - 8, sy1 + 3, cx + 8, sy2 - 3, fill="#FFFFFF", outline="")
+            self.card_bounds.append((y1, y2, i))
+        c.configure(scrollregion=(0, 0, w, top + len(tasks) * (h + gap) + 8))
 
     def _select(self, index):
         if not 0 <= index < len(self.cfg["tasks"]):
@@ -2342,44 +2530,52 @@ class App(tk.Tk):
         self._refresh_list()
         self._refresh_click_label()
 
+    def _card_index_at(self, event):
+        y = self.task_canvas.canvasy(event.y)
+        for y1, y2, idx in self.card_bounds:
+            if y1 <= y <= y2:
+                return idx
+        return None
+
     def _on_press(self, event):
-        col = self.tree.identify_column(event.x)
-        row = self.tree.identify_row(event.y)
-        if not row:
+        idx = self._card_index_at(event)
+        if idx is None:
             return
-        idx = int(row)
-        if col == "#2":  # 启用列：点击直接切换，不进入拖动
+        x = self.task_canvas.canvasx(event.x)
+        if x > self.task_canvas.winfo_width() - 100:  # 点击开关
             self._sync_form()
             task = self.cfg["tasks"][idx]
             task["enabled"] = not task.get("enabled", True)
+            self.index = idx
             self._refresh_list()
             self._save()
-            self.status.set("%s 已%s" % (task.get("name", ""), "启用" if task["enabled"] else "停用"))
+            self.status.set("%s 已%s" % (task.get("name", ""),
+                                         "启用" if task["enabled"] else "停用"))
             return "break"
         self.drag_from = idx
         if idx != self.index:
             self._select(idx)
-        self.tree.configure(cursor="hand2")
-        self.status.set("拖动排序：%s —— 拖到目标行松开鼠标" % self.cfg["tasks"][idx].get("name", ""))
+        self.task_canvas.configure(cursor="hand2")
+        self.status.set("拖动排序：%s —— 拖到目标卡片松开" %
+                        self.cfg["tasks"][idx].get("name", ""))
 
     def _drag_motion(self, event):
         if self.drag_from is None:
             return
-        row = self.tree.identify_row(event.y)
-        if row:
-            self.status.set("拖动排序 → 放到第 %d 位" % (int(row) + 1))
+        idx = self._card_index_at(event)
+        if idx is not None:
+            self.status.set("拖动排序 → 放到第 %d 位" % (idx + 1))
 
     def _drag_drop(self, event):
         if self.drag_from is None:
             return
-        self.tree.configure(cursor="")
+        self.task_canvas.configure(cursor="")
         src = self.drag_from
         self.drag_from = None
-        row = self.tree.identify_row(event.y)
-        if row is None:
+        dst = self._card_index_at(event)
+        if dst is None:
             self._refresh_list()
             return
-        dst = int(row)
         if dst == src:
             self.status.set("空闲 — 顺序未变")
             return
@@ -2496,7 +2692,7 @@ class App(tk.Tk):
             text.configure(state="disabled")
 
         RoundButton(win, "刷新", refresh, width=80, height=30,
-                    fill="#0067C0", active="#005AAD", fg="#FFFFFF").pack(pady=(0, 10))
+                    fill="#6C5CE7", active="#5747D2", fg="#FFFFFF").pack(pady=(0, 10))
         entry.bind("<Return>", lambda e: refresh())
         refresh()
 
@@ -2536,7 +2732,7 @@ class App(tk.Tk):
 
         status_var = tk.StringVar(value="正在检查 0 / %d ..." % len(UPDATE_CHECKS))
         ttk.Label(win, textvariable=status_var, font=("Segoe UI", 10),
-                  foreground="#0067C0").pack(anchor="w", padx=18, pady=(4, 4))
+                  foreground="#6C5CE7").pack(anchor="w", padx=18, pady=(4, 4))
 
         progress_frame = tk.Frame(win, bg="#FFFFFF")
         progress_text = tk.StringVar(value="")
@@ -2804,7 +3000,7 @@ class App(tk.Tk):
                                 fill="#F5F5F5", active="#E9E9E9")
         btn_check.pack(side="left", padx=(0, 8))
         btn_update = RoundButton(bottom, "一键更新", launch_update, width=110, height=30,
-                                 fill="#0067C0", active="#005AAD", fg="#FFFFFF")
+                                 fill="#6C5CE7", active="#5747D2", fg="#FFFFFF")
         btn_update.pack(side="left")
         RoundButton(bottom, "关闭", on_close, width=70, height=30,
                     fill="#F5F5F5", active="#E9E9E9").pack(side="right")
