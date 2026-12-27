@@ -1,0 +1,868 @@
+{
+  "settings": {
+    "adb_path": "D:\\Program Files\\Netease\\MuMu Player 12\\shell\\adb.exe",
+    "adb_host": "127.0.0.1",
+    "adb_ports": [
+      16385,
+      16384,
+      7555,
+      5555
+    ],
+    "device": "127.0.0.1:16384",
+    "screen_width": 720,
+    "screen_height": 1280,
+    "emulator_auto_start": true,
+    "emulator_cli_path": "D:/Program Files\\Netease\\MuMu Player 12\\nx_main\\mumu-cli.exe",
+    "emulator_vmindex": 0,
+    "emulator_start_timeout": 90,
+    "game_package": "jp.pokemon.pokemontcgp",
+    "clash_package": "com.github.kr328.clash",
+    "use_clash": true,
+    "clash_start_tap": [
+      360,
+      213
+    ],
+    "clash_running_color_probe": [
+      360,
+      213
+    ],
+    "network_auto_switch": true,
+    "network_mode": "proxy",
+    "global_timeout": 900,
+    "step_timeout": 12,
+    "max_retry_per_step": 3,
+    "max_action_per_task": 40,
+    "settle_delay": 0.8,
+    "screenshot_interval": 0.5,
+    "stuck_frame_threshold": 4,
+    "stuck_diff_ratio": 0.004,
+    "stop_check_every": 1,
+    "step_stall_alert": 120,
+    "match_threshold": 0.84,
+    "ocr_enabled": false,
+    "task_free_packs": true,
+    "task_wonder_pick": true,
+    "task_daily_rewards": true,
+    "claim_all_include_giftbox": true,
+    "claim_all_include_shop": false,
+    "claim_row_buttons": true,
+    "task_shop_daily_gift": false,
+    "task_monthly_hourglass": true,
+    "task_gift_box": false,
+    "task_give_cards": false,
+    "monthly_buy_color": true,
+    "monthly_buy_yellow": false,
+    "monthly_spend_cap": 30,
+    "monthly_allow_spend": true,
+    "give_friend_names": [
+      "6"
+    ],
+    "give_fallback_other": false,
+    "give_max_per_run": 1,
+    "give_prefer_unlogged": false,
+    "wonder_pick_max_times": 1,
+    "wonder_pick_pick_index": 0,
+    "wonder_prefer_unowned": true,
+    "wonder_owned_high_policy": "skip",
+    "wonder_rarity_priority": [
+      "crown",
+      "rainbow2",
+      "rainbow1",
+      "star3",
+      "star2",
+      "star1",
+      "diamond4",
+      "diamond3",
+      "diamond2",
+      "diamond1",
+      "random",
+      "promo"
+    ],
+    "wonder_random_fallback": true,
+    "wonder_high_rarity_min": "star1",
+    "wonder_scan_screens": 30,
+    "wonder_swipe_duration": 800,
+    "wonder_swipe_delay": 1.0,
+    "wonder_stable_wait": 10,
+    "wonder_match_focus": 0.9,
+    "wonder_orb_match_threshold": 0.4,
+    "wonder_patch_threshold": 0.93,
+    "wonder_group_pitch": 773,
+    "wonder_scan_step": 360,
+    "wonder_align_tol": 24,
+    "wonder_skip_ended": true,
+    "wonder_use_hourglass": false,
+    "wonder_hourglass_count_key": "yellow",
+    "wonder_hourglass_max_per_run": 1,
+    "pack_max_times": 2,
+    "never_spend_hourglass": true,
+    "error_retry_max": 5,
+    "free_pack_choice": "c2_silver_home",
+    "task_auto_battle": false,
+    "battle_mode": "random",
+    "battle_random_auto_toggle": true,
+    "battle_random_tier": "beginner",
+    "battle_random_tier_mode": "progressive",
+    "battle_random_rematch_on_loss": true,
+    "battle_random_challenge_rematch": true,
+    "battle_random_result_timeout": 480,
+    "battle_random_max_seconds": 1800,
+    "battle_random_no_progress_limit": 8,
+    "battle_ranked_auto_toggle": true,
+    "battle_ranked_rematch_on_loss": true,
+    "battle_ranked_result_timeout": 480,
+    "battle_ranked_max_seconds": 3600,
+    "task_multi_battle": false,
+    "battle_multi_mode": "auto",
+    "battle_multi_matches": 3,
+    "battle_multi_wait_seconds": 90,
+    "battle_multi_max_seconds": 1800,
+    "task_activity": false,
+    "task_order": [
+      "task_monthly_hourglass",
+      "task_free_packs",
+      "task_wonder_pick",
+      "task_activity",
+      "task_give_cards",
+      "task_daily_rewards",
+      "task_auto_battle",
+      "task_multi_battle",
+      "task_shop_daily_gift",
+      "task_gift_box"
+    ],
+    "activity_scan_screens": 3,
+    "activity_do_battle": true,
+    "activity_do_give": true,
+    "activity_claim_rewards": true,
+    "give_min_stock": 3,
+    "multi_account": true,
+    "accounts": [
+      {
+        "name": "账号0",
+        "user_id": 0,
+        "enabled": true,
+        "overrides": {
+          "task_activity": false
+        }
+      },
+      {
+        "name": "账号10",
+        "user_id": 10,
+        "enabled": true,
+        "overrides": {}
+      }
+    ],
+    "game_activity": "com.unity3d.player.UnityPlayerActivity",
+    "web_host": "127.0.0.1",
+    "web_port": 8765,
+    "auto_open_browser": true,
+    "completion_return_home": false,
+    "completion_quit_game": true,
+    "completion_quit_emulator": false,
+    "completion_quit_app": true
+  },
+  "anchors": {
+    "home_bottom_nav": {
+      "card_pack": [
+        360,
+        1240
+      ],
+      "community": [
+        360,
+        1240
+      ],
+      "quest": [
+        494,
+        1240
+      ],
+      "menu": [
+        635,
+        1240
+      ]
+    },
+    "home_pack_center": [
+      360,
+      720
+    ],
+    "home_continue_text": [
+      360,
+      1080
+    ],
+    "pack_open_button": [
+      530,
+      1005
+    ],
+    "pack_select_center": [
+      360,
+      620
+    ],
+    "pack_swipe_from": [
+      120,
+      850
+    ],
+    "pack_swipe_to": [
+      600,
+      850
+    ],
+    "pack_result_ok": [
+      360,
+      1210
+    ],
+    "pack_open_swipe_from": [
+      100,
+      700
+    ],
+    "pack_open_swipe_to": [
+      620,
+      700
+    ],
+    "pack_open_swipe_duration": 1100,
+    "pack_skip_button": [
+      640,
+      1210
+    ],
+    "pack_collection_continue": [
+      360,
+      1145
+    ],
+    "home_wonder_entry": [
+      190,
+      875
+    ],
+    "community_wonder_entry": [
+      190,
+      920
+    ],
+    "community_quest_float": [
+      637,
+      1113
+    ],
+    "wonder_detail_first_pack": [
+      150,
+      500
+    ],
+    "wonder_detail_attack": [
+      360,
+      970
+    ],
+    "wonder_list_swipe_from": [
+      360,
+      880
+    ],
+    "wonder_list_swipe_to": [
+      360,
+      480
+    ],
+    "wonder_align_capsule_y": [
+      360,
+      232
+    ],
+    "wonder_list_first_pack": [
+      150,
+      525
+    ],
+    "wonder_list_card_slots": [
+      [
+        150,
+        525
+      ],
+      [
+        360,
+        525
+      ],
+      [
+        570,
+        525
+      ],
+      [
+        260,
+        785
+      ],
+      [
+        470,
+        785
+      ]
+    ],
+    "wonder_list_count_tags": [
+      [
+        60,
+        600,
+        140,
+        630
+      ],
+      [
+        270,
+        600,
+        350,
+        630
+      ],
+      [
+        480,
+        600,
+        560,
+        630
+      ],
+      [
+        180,
+        855,
+        260,
+        885
+      ],
+      [
+        375,
+        861,
+        474,
+        890
+      ]
+    ],
+    "wonder_list_rarity_tags": [
+      [
+        207,
+        410,
+        237,
+        440
+      ],
+      [
+        417,
+        410,
+        447,
+        440
+      ],
+      [
+        627,
+        410,
+        657,
+        440
+      ],
+      [
+        317,
+        680,
+        347,
+        710
+      ],
+      [
+        527,
+        680,
+        557,
+        710
+      ]
+    ],
+    "wonder_card_slots": [
+      [
+        150,
+        530
+      ],
+      [
+        360,
+        530
+      ],
+      [
+        570,
+        530
+      ],
+      [
+        255,
+        790
+      ],
+      [
+        465,
+        790
+      ]
+    ],
+    "wonder_card_rarity_tags": [
+      [
+        120,
+        310,
+        170,
+        335
+      ],
+      [
+        330,
+        310,
+        380,
+        335
+      ],
+      [
+        540,
+        310,
+        590,
+        335
+      ],
+      [
+        225,
+        575,
+        275,
+        600
+      ],
+      [
+        435,
+        575,
+        485,
+        600
+      ]
+    ],
+    "wonder_stamina_cost": [
+      360,
+      963
+    ],
+    "wonder_stamina_bar": [
+      360,
+      110
+    ],
+    "wonder_hourglass_use": [
+      360,
+      963
+    ],
+    "wonder_hourglass_confirm": [
+      520,
+      900
+    ],
+    "wonder_confirm_ok": [
+      504,
+      1090
+    ],
+    "wonder_close_x": [
+      360,
+      1210
+    ],
+    "wonder_group_tap_offsets": [
+      [
+        255,
+        390
+      ],
+      [
+        360,
+        720
+      ]
+    ],
+    "wonder_card_detail_x": [
+      356,
+      1197
+    ],
+    "wonder_restore_rows": [
+      [
+        360,
+        663
+      ],
+      [
+        360,
+        782
+      ],
+      [
+        360,
+        900
+      ],
+      [
+        360,
+        1019
+      ]
+    ],
+    "wonder_consumable_ok": [
+      519,
+      1023
+    ],
+    "wonder_restored_ok": [
+      360,
+      1040
+    ],
+    "wonder_pick_back_card_slots": [
+      [
+        150,
+        490
+      ],
+      [
+        360,
+        490
+      ],
+      [
+        570,
+        490
+      ],
+      [
+        260,
+        775
+      ],
+      [
+        465,
+        775
+      ]
+    ],
+    "wonder_get_continue": [
+      360,
+      1210
+    ],
+    "wonder_continue_blank": [
+      360,
+      1020
+    ],
+    "wonder_thanks_button": [
+      360,
+      1030
+    ],
+    "wonder_thanks_x": [
+      360,
+      1200
+    ],
+    "wonder_collection_skip": [
+      654,
+      1210
+    ],
+    "dialog_ok": [
+      360,
+      825
+    ],
+    "dialog_retry": [
+      360,
+      1090
+    ],
+    "notice_close_x": [
+      360,
+      1145
+    ],
+    "activity_close_x": [
+      360,
+      1180
+    ],
+    "home_task_float": [
+      640,
+      1110
+    ],
+    "quest_daily_tab": [
+      420,
+      1093
+    ],
+    "quest_list_tab": [
+      110,
+      1093
+    ],
+    "theme_collection_back": [
+      360,
+      1198
+    ],
+    "theme_collection_button": [
+      585,
+      1205
+    ],
+    "quest_claim_bubble": [
+      456,
+      178
+    ],
+    "quest_claim_all": [
+      567,
+      1002
+    ],
+    "gift_box_icon": [
+      660,
+      128
+    ],
+    "gift_box_claim_all": [
+      570,
+      1010
+    ],
+    "gift_box_tab_claim": [
+      195,
+      1090
+    ],
+    "gift_box_close": [
+      360,
+      1210
+    ],
+    "giftbox_reward_ok": [
+      360,
+      825
+    ],
+    "shop_entry": [
+      530,
+      915
+    ],
+    "shop_daily_gift": [
+      160,
+      500
+    ],
+    "shop_daily_gift_claim": [
+      360,
+      700
+    ],
+    "shop_tab_ticket": [
+      160,
+      1018
+    ],
+    "shop_scroll_down_from": [
+      360,
+      900
+    ],
+    "shop_scroll_down_to": [
+      360,
+      400
+    ],
+    "shop_month_color_pack": [
+      145,
+      610
+    ],
+    "shop_month_yellow_pack": [
+      360,
+      610
+    ],
+    "shop_month_color_x6": [
+      575,
+      610
+    ],
+    "shop_ok_button": [
+      520,
+      904
+    ],
+    "shop_dialog_close": [
+      360,
+      1030
+    ],
+    "shop_close": [
+      360,
+      1210
+    ],
+    "shop_claim_dialog_ok": [
+      360,
+      850
+    ],
+    "community_give": [
+      190,
+      950
+    ],
+    "give_start_button": [
+      360,
+      1005
+    ],
+    "give_friend_buttons": [
+      552,
+      380,
+      552,
+      640,
+      552,
+      900,
+      552,
+      1160
+    ],
+    "give_friend_list_close": [
+      360,
+      1240
+    ],
+    "give_view_other_packs": [
+      360,
+      828
+    ],
+    "give_pack_dialog_close": [
+      360,
+      1205
+    ],
+    "give_card_confirm": [
+      360,
+      1092
+    ],
+    "give_confirm_ok": [
+      512,
+      944
+    ],
+    "give_throw_swipe": [
+      360,
+      900,
+      360,
+      300
+    ],
+    "give_throw_swipe_duration": 500,
+    "wonder_count_tags": [
+      [
+        60,
+        525,
+        140,
+        550
+      ],
+      [
+        270,
+        525,
+        350,
+        550
+      ],
+      [
+        480,
+        525,
+        560,
+        550
+      ],
+      [
+        180,
+        810,
+        260,
+        835
+      ],
+      [
+        390,
+        798,
+        470,
+        825
+      ]
+    ],
+    "home_pack_options": {
+      "a_gene_home": [
+        155,
+        490
+      ],
+      "c2_silver_home": [
+        360,
+        490
+      ],
+      "mewtwo": [
+        560,
+        490
+      ]
+    },
+    "pack_group_entry": [
+      660,
+      280
+    ],
+    "pack_group_series_tabs": {
+      "special": [
+        99,
+        1095
+      ],
+      "C": [
+        361,
+        1095
+      ],
+      "B": [
+        622,
+        1095
+      ],
+      "A": [
+        585,
+        1095
+      ]
+    },
+    "pack_group_tabs_swipe_from": [
+      600,
+      1095
+    ],
+    "pack_group_tabs_swipe_to": [
+      140,
+      1095
+    ],
+    "pack_group_slots": [
+      [
+        190,
+        360
+      ],
+      [
+        535,
+        360
+      ],
+      [
+        190,
+        800
+      ],
+      [
+        535,
+        800
+      ],
+      [
+        190,
+        360
+      ],
+      [
+        535,
+        360
+      ],
+      [
+        190,
+        800
+      ],
+      [
+        535,
+        800
+      ]
+    ],
+    "pack_group_list_swipe_from": [
+      360,
+      1000
+    ],
+    "pack_group_list_swipe_to": [
+      360,
+      300
+    ],
+    "pack_group_close": [
+      360,
+      1210
+    ],
+    "pack_group_detail_back": [
+      360,
+      1110
+    ],
+    "battle_nav": [
+      490,
+      1240
+    ],
+    "battle_solo_entry": [
+      530,
+      945
+    ],
+    "battle_random_entry": [
+      190,
+      945
+    ],
+    "battle_ranked_entry": [
+      530,
+      945
+    ],
+    "battle_card_chevrons": [
+      [
+        610,
+        620
+      ],
+      [
+        610,
+        850
+      ],
+      [
+        610,
+        1080
+      ],
+      [
+        610,
+        1150
+      ]
+    ],
+    "battle_start": [
+      360,
+      1090
+    ],
+    "battle_auto_toggle": [
+      665,
+      1210
+    ],
+    "battle_close": [
+      360,
+      1210
+    ],
+    "battle_menu": [
+      55,
+      1055
+    ],
+    "battle_surrender": [
+      360,
+      840
+    ],
+    "battle_surrender_confirm": [
+      360,
+      728
+    ],
+    "battle_card_detail_close": [
+      35,
+      600
+    ],
+    "battle_result_tap": [
+      360,
+      1200
+    ],
+    "battle_result_continue": [
+      360,
+      1210
+    ]
+  }
+}

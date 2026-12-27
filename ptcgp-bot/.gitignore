@@ -1,0 +1,21 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.pyo
+
+# 运行日志与截图采集
+logs/
+captures/
+samples/
+compact_log.txt
+
+# 本地备份
+*.bak
+*.bak_*
+*.bak_before_*
+config_backups/
+
+# 本地临时文件
+*.tmp
+Thumbs.db
+desktop.ini

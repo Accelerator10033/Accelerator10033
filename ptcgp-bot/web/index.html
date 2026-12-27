@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PTCG Pocket 日常指挥台</title>
+<link rel="stylesheet" href="style.css">
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body class="on-dashboard">
+<div class="app">
+
+  <!-- ============ 侧边栏 ============ -->
+  <aside class="sidebar">
+    <div class="brand" data-win-drag>
+      <div class="brand-logo">✦</div>
+      <div class="brand-text">
+        <div class="brand-title">PTCG Pocket</div>
+        <div class="brand-sub">日常指挥台 · DECK BUTLER</div>
+      </div>
+    </div>
+
+    <!-- 当前前台账号摘要；真实切号与账号管理在「账号分身」页 -->
+    <div class="acc-switcher" id="accSwitcher" title="点击前往「账号分身」管理账号">
+      <div class="acc-avatar" id="accAvatar">P</div>
+      <div class="acc-switch-text">
+        <div class="acc-switch-name" id="accSwitchName">当前前台账号</div>
+        <div class="acc-switch-uid" id="accSwitchUid">检测中…</div>
+      </div>
+      <span class="acc-switch-arrow">›</span>
+    </div>
+
+    <!-- 快捷检索：Ctrl+K 聚焦，过滤导航项 -->
+    <div class="nav-search">
+      <span class="nav-search-ico">⌕</span>
+      <input type="text" id="navSearch" placeholder="搜索功能 / 设置" autocomplete="off">
+      <span class="nav-search-kbd">Ctrl K</span>
+    </div>
+
+    <nav class="nav" id="navList">
+      <div class="nav-group">工作台</div>
+      <button class="nav-item active" data-view="dashboard" data-kw="控制台 总览 首页 状态">
+        <span class="nav-ico">⌂</span><span>总览</span>
+      </button>
+      <button class="nav-item" data-view="tasks" data-kw="任务管理 编排 顺序 开关 网络">
+        <span class="nav-ico">☑</span><span>任务编排</span>
+      </button>
+      <button class="nav-item" data-view="accounts" data-kw="多账号 分身 切换 用户">
+        <span class="nav-ico">♙</span><span>账号分身</span>
+      </button>
+      <div class="nav-divider"></div>
+      <div class="nav-group">维护与配置</div>
+      <button class="nav-item" data-view="templates" data-kw="模板 校准 截图 识别">
+        <span class="nav-ico">▧</span><span>视觉校准</span>
+      </button>
+      <button class="nav-item" data-view="settings" data-kw="设置 模拟器 超时 安全">
+        <span class="nav-ico">⚙</span><span>系统设置</span>
+      </button>
+      <button class="nav-item" data-view="about" data-kw="关于 说明 功能">
+        <span class="nav-ico">✧</span><span>关于助手</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="conn-badge" id="connBadge">
+        <span class="dot"></span><span id="connText">检测中…</span>
+      </div>
+      <div class="side-links">
+        <button type="button" class="side-link" data-side-go="tasks">✎ 编排</button>
+        <button type="button" class="side-link" data-side-go="settings">⚙ 设置</button>
+        <button type="button" class="side-link" data-side-go="about">✧ 关于</button>
+      </div>
+      <div class="version">v1.0 · Deck Butler</div>
+    </div>
+  </aside>
+
+  <!-- ============ 主内容 ============ -->
+  <main class="main">
+
+    <!-- 网页标题栏：深色段由左侧栏顶部天然延伸，这里只放右侧窗口按钮 -->
+    <div class="win-bar" id="winBar">
+      <div class="win-bar-drag" data-drag></div>
+      <div class="win-bar-right">
+        <button class="win-ctrl" id="winMin" title="最小化">−</button>
+        <button class="win-ctrl" id="winMax" title="最大化/还原">□</button>
+        <button class="win-ctrl win-ctrl-close" id="winClose" title="关闭">×</button>
+      </div>
+    </div>
+
+    <!-- 顶部栏（控制台隐藏，其余视图显示） -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="viewTitle">总览</h1>
+        <span class="topbar-sub" id="viewSub">一键完成每日日常</span>
+      </div>
+      <div class="topbar-right">
+        <div class="clock" id="clock">--:--</div>
+        <button class="btn btn-ghost" id="btnRefreshShot" title="刷新截图">⟳ 刷新画面</button>
+      </div>
+    </header>
+
+    <!-- ======== 视图：控制台（总览） ======== -->
+    <section class="view active" id="view-dashboard">
+      <!-- Hero 横幅：状态 + 问候 + 主操作 + 卡匣轨道装饰 -->
+      <div class="hero">
+        <div class="hero-content">
+          <div class="hero-top">
+            <span class="hero-pill" id="statusTitle">准备就绪</span>
+            <span class="hero-tag">PTCG POCKET · 每日自动化</span>
+          </div>
+          <div class="hero-greeting" id="heroGreeting">你好，训练家</div>
+          <div class="hero-sub" id="statusStep">点击「开始完整运行」执行当前前台账号的每日日常</div>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" id="btnStart" title="只运行当前前台账号；要连续运行全部账号请到「账号分身」页">
+              <span class="btn-ico">▶</span> 开始完整运行
+            </button>
+            <button class="btn btn-stop btn-lg" id="btnStop" disabled>
+              <span class="btn-ico">■</span> 停止
+            </button>
+            <button class="btn btn-ghost btn-lg" id="btnHeroTasks" title="查看任务顺序与逐项开关">任务编排 →</button>
+            <div class="hero-progress" id="statusRing" title="当前运行进度">
+              <div class="hero-progress-inner"><span class="ring-pct" id="ringPct">0%</span><span class="ring-label">进度</span></div>
+            </div>
+          </div>
+          <div class="run-target-row" id="runCurrentHint" style="display:none">
+            <span class="run-target-label">本次目标</span>
+            <span class="run-current-name" id="currentAccountName">检测中…</span>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 260 170" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="cardBlue" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#8dc4ff"/><stop offset="1" stop-color="#5978e8"/>
+              </linearGradient>
+              <linearGradient id="cardPink" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffb4d6"/><stop offset="1" stop-color="#d26ab8"/>
+              </linearGradient>
+              <linearGradient id="cardGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffe3a3"/><stop offset="1" stop-color="#e5a64b"/>
+              </linearGradient>
+              <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="#ff9ccb" stop-opacity=".45"/>
+                <stop offset="1" stop-color="#ff9ccb" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="150" cy="82" r="72" fill="url(#halo)"/>
+            <ellipse cx="145" cy="84" rx="112" ry="44" fill="none" stroke="#8ea9ff" stroke-opacity=".4" stroke-width="1.1" stroke-dasharray="4 5" transform="rotate(-18 145 84)"/>
+            <ellipse cx="145" cy="84" rx="86" ry="28" fill="none" stroke="#ff9bc9" stroke-opacity=".32" stroke-width="1" transform="rotate(22 145 84)"/>
+            <circle cx="44" cy="107" r="4" fill="#7ec6ff"/>
+            <circle cx="235" cy="52" r="3" fill="#ffd076"/>
+            <g transform="translate(92 40) rotate(-16)">
+              <rect x="0" y="0" width="72" height="100" rx="9" fill="url(#cardGold)" opacity=".9" stroke="#ffeec4" stroke-width="1.5"/>
+              <circle cx="36" cy="42" r="18" fill="#fff5d9" opacity=".65"/>
+            </g>
+            <g transform="translate(112 32) rotate(3)">
+              <rect x="0" y="0" width="76" height="106" rx="10" fill="url(#cardPink)" stroke="#ffd8ea" stroke-width="1.6"/>
+              <rect x="7" y="7" width="62" height="66" rx="6" fill="#2a1e37" opacity=".5"/>
+              <path d="M38 24 L46 40 L63 42 L50 54 L54 71 L38 62 L22 71 L26 54 L13 42 L30 40 Z" fill="#ffe4f0" opacity=".92"/>
+              <rect x="10" y="80" width="36" height="5" rx="2.5" fill="#ffe4f0" opacity=".75"/>
+            </g>
+            <g transform="translate(132 38) rotate(20)">
+              <rect x="0" y="0" width="72" height="100" rx="9" fill="url(#cardBlue)" opacity=".92" stroke="#d3e8ff" stroke-width="1.5"/>
+              <circle cx="36" cy="44" r="17" fill="#e8f4ff" opacity=".7"/>
+              <path d="M36 30 L39 41 L50 44 L39 47 L36 58 L33 47 L22 44 L33 41 Z" fill="#4d6cd8"/>
+            </g>
+            <path d="M62 28 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffd076" opacity=".9"/>
+            <path d="M222 118 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 Z" fill="#a8cfff" opacity=".9"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 4 张数据卡：全部来自真实状态与配置 -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-top"><span class="stat-ico">◈</span><span class="stat-label">本轮执行进度</span><span class="stat-extra" id="statStateChip">待命</span></div>
+          <div class="stat-value" id="statTasksVal">0 <small>/ 0 项</small></div>
+          <div class="stat-foot" id="statTasksFoot">等待启动</div>
+          <div class="stat-bar"><i id="statTasksBar" style="width:0%"></i></div>
+        </div>
+        <div class="stat-card c-pink">
+          <div class="stat-top"><span class="stat-ico">▤</span><span class="stat-label">已启用命令</span><span class="stat-extra" id="statQueueChip">—</span></div>
+          <div class="stat-value" id="statQueueVal">— <small>项</small></div>
+          <div class="stat-foot" id="statQueueFoot">读取任务配置中…</div>
+          <div class="stat-bar seg" id="statQueueBar"></div>
+        </div>
+        <div class="stat-card c-gold">
+          <div class="stat-top"><span class="stat-ico">♙</span><span class="stat-label">账号分身</span><span class="stat-extra" id="statAccChip">—</span></div>
+          <div class="stat-value" id="statAccVal">— <small>个启用</small></div>
+          <div class="stat-foot" id="statAccFoot">当前前台：检测中…</div>
+          <div class="stat-bar gold" id="statAccBar"><i style="width:0%"></i></div>
+        </div>
+        <div class="stat-card c-green">
+          <div class="stat-top"><span class="stat-ico">⚡</span><span class="stat-label">网络通道</span><span class="stat-extra" id="statNetChip">—</span></div>
+          <div class="stat-value" id="statNetVal">—</div>
+          <div class="stat-foot" id="statNetFoot">PTCG 代理 · 明日方舟直连</div>
+          <div class="stat-bar"><i id="statNetBar" style="width:0%"></i></div>
+        </div>
+      </div>
+
+      <!-- 下方两栏：完整运行队列 + 上次运行/快捷启动/建议检查 -->
+      <div class="dash-columns">
+        <div class="main-stack">
+        <div class="queue-panel">
+          <div class="queue-head">
+            <div><h3>完整运行将执行<span class="head-meta" id="queueSummary">按当前任务顺序</span></h3></div>
+            <button type="button" class="link-btn" id="btnQueueOrder">调整顺序 →</button>
+          </div>
+          <div class="queue-list" id="taskQueue">
+            <div class="queue-row"><span class="q-idx">01</span><span class="q-text"><span class="q-name">读取任务配置中…</span></span></div>
+          </div>
+          <div class="queue-foot">
+            <span id="queueFootHint">队列按「任务编排」中的顺序执行</span>
+            <button type="button" class="link-btn" id="btnShowDisabled">显示未开启的项 ▾</button>
+          </div>
+        </div>
+
+        <!-- 任务完成后：仿 MAA 的收尾动作 -->
+        <div class="panel completion-panel" id="completionPanel">
+          <div class="panel-head">
+            <h3>任务完成后</h3>
+            <button type="button" class="btn btn-mini" id="btnClearCompletion">清空</button>
+          </div>
+          <div class="panel-body completion-body">
+            <label class="completion-once" title="勾选后只在本轮运行生效，结束后自动清空">
+              <input type="checkbox" id="completionOnce"> 仅当次 <span>?</span>
+            </label>
+            <div class="completion-options">
+              <label><input type="checkbox" data-completion="completion_return_home"> 返回模拟器主屏幕</label>
+              <label><input type="checkbox" data-completion="completion_quit_game"> 退出游戏（PTCG Pocket）</label>
+              <label><input type="checkbox" data-completion="completion_quit_emulator"> 退出模拟器</label>
+              <label><input type="checkbox" data-completion="completion_quit_app"> 退出助手</label>
+            </div>
+            <div class="completion-hint">全部不勾选时，任务结束后保持游戏主界面；多账号只在最后一个账号结束后执行。执行前先识别界面，「退出模拟器」会跳过重复的游戏退出，用户点停止时不执行。</div>
+          </div>
+        </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="side-card" id="lastRunCard">
+            <div class="side-head"><h3>上次运行</h3><button type="button" class="link-btn" id="btnViewLog">查看日志 →</button></div>
+            <div class="side-body">
+              <div class="last-run-line">
+                <span class="last-run-badge idle" id="lastRunStatus">未运行</span>
+                <span class="last-run-ts" id="lastRunTime">—</span>
+              </div>
+              <div class="last-run-msg" id="lastRunSummary">尚无运行记录，点「开始完整运行」启动。</div>
+            </div>
+          </div>
+
+          <div class="side-card">
+            <div class="side-head"><h3>快捷启动</h3><button type="button" class="link-btn" id="btnEditQuick">编辑 →</button></div>
+            <div class="side-body">
+              <div class="quick-grid" id="quickGrid">
+                <button type="button" class="quick-btn" data-quick="task_free_packs"><span class="qb-ico">🎴</span>免费抽卡</button>
+                <button type="button" class="quick-btn" data-quick="task_daily_rewards"><span class="qb-ico">🎁</span>领取奖励</button>
+                <button type="button" class="quick-btn" data-quick="task_wonder_pick"><span class="qb-ico">✨</span>得卡挑战</button>
+                <button type="button" class="quick-btn" data-quick="task_multi_battle"><span class="qb-ico">🌐</span>多人对战</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="side-card">
+            <div class="side-head"><h3>建议检查</h3></div>
+            <div class="side-body"><div class="advice-list" id="adviceList">
+              <div class="advice-item"><span class="advice-ico">i</span><div class="advice-text"><b>正在载入配置</b><span>稍后显示与当前设置相关的检查建议</span></div></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 任务概览（运行态摘要）+ 日志 + 截图 -->
+      <div class="section-head">
+        <h2>运行明细</h2>
+        <span class="section-hint">实时日志与模拟器画面</span>
+      </div>
+      <div class="task-grid" id="taskGrid"></div>
+      <div class="panel-row">
+        <div class="panel log-panel" id="logPanel">
+          <div class="panel-head">
+            <h3>运行日志</h3>
+            <button class="btn btn-mini" id="btnClearLog">清空</button>
+          </div>
+          <div class="log-body" id="logBody">
+            <div class="log-empty">暂无日志，开始运行后将在此显示实时进度。</div>
+          </div>
+        </div>
+        <div class="panel shot-panel">
+          <div class="panel-head">
+            <h3>实时画面</h3>
+            <div class="shot-head-right">
+              <button class="btn btn-mini" id="btnRefreshShotPanel" title="获取模拟器当前截图">⟳ 刷新画面</button>
+              <span class="shot-ts" id="shotTs">--</span>
+            </div>
+          </div>
+          <div class="shot-body" id="shotBody">
+            <div class="shot-empty">点击右上角「刷新画面」查看模拟器实时截图</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== 视图：任务管理 ======== -->
+    <section class="view" id="view-tasks">
+      <div class="section-head">
+        <h2>任务与设置</h2>
+        <span class="section-hint">拖动任务行可调整执行顺序；点「设置」进入单独页面修改参数</span>
+        <button class="btn btn-mini" id="btnResetOrder">恢复默认顺序</button>
+      </div>
+      <div class="task-list-head"><span>任务名称</span><span>操作</span></div>
+      <div id="taskCards">
+        <!-- JS 渲染：每个任务一行（名称 / 单独运行 / 设置 / 开关） -->
+      </div>
+      <div id="clashCardBox"></div>
+      <div id="networkModeBox" class="netmode-box"></div>
+
+      <div class="note-card">
+        <div class="note-ico">ⓘ</div>
+        <div>
+          <b>安全提示</b>
+          <p>「每日免费抽卡」支持图片选择卡包（含首页当期包与其他扩充组，同系列多种封面如时空激斗蓝/红卡可分别选择，选包区可上下滚动），绝不会消耗开包沙漏：一旦检测到沙漏消耗弹窗或扩充包無法獲得，脚本立即跳过。「得卡挑战」稀有度直接由体力数判定（1点=1钻，2点=最高2钻普通卡，3点=1星或4钻ex，4点=2星），无需手动排优先级；「已拥有高星卡」可在任务设置里三选一：跳过已拥有 / 未获得优先 / 高星优先；「体力满、无数量0的卡且无高稀有度卡时是否抽卡」可单独关闭以节省体力；黄色沙漏只在「有未抽到的卡但体力不足」时才会消耗，普通卡不花沙漏，关闭该开关时会先识别体力、体力不足直接跳过得卡挑战；默认跳过带红色「已结束」浮层的机会（这类机会点进去无法挑战，可在设置里关闭）；会读取顶部票券存量与每次消耗数，体力不足的机会自动跳过；「单次最多挑战次数」包含用沙漏的次数，「其中最多允许用沙漏补的次数」是它的子集，只有开启沙漏开关时才生效。「自动单人对战」默认关闭，开启后勾选游戏内自动对战，并在战败或课题未完成时有限次数重战。「好友分送」只送持有张数 ≥ 设定阈值（默认 3）的卡，识别不出存量的卡一律跳过，绝不误送稀缺卡。「活动任务」默认关闭，开启后扫描任务页所有活动，自动完成其中未完成的对战/分送任务；活动抽卡任务（使用开包力開封扩充包）按设置跳过，只保留免费抽卡；分送多位好友请在设置里填写多个好友名（同一好友每天只能收 1 次）。所有循环均有硬上限，不会陷入死循环。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== 视图：多账号（应用分身） ======== -->
+    <section class="view" id="view-accounts">
+      <div class="section-head">
+        <h2>多账号（应用分身）</h2>
+        <span class="section-hint">MuMu 应用分身 = 安卓多用户；点「运行全部账号」按列表顺序连续跑，账号行的「运行」只跑该账号；首页「开始完整运行」默认只跑当前账号</span>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <label class="switch-row" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="accMultiEnabled">
+            <b>启用多账号连续运行</b>
+          </label>
+          <span class="section-hint">关闭时维持原来的单账号行为</span>
+          <button class="btn btn-ghost" id="btnRunAllAccounts" style="margin-left:auto" title="按账号列表顺序连续运行全部已启用账号">▶ 运行全部账号</button>
+          <button class="btn btn-ghost" id="btnScanUsers">扫描分身用户</button>
+        </div>
+        <div id="usersInfo" class="section-hint" style="margin-top:8px">未扫描；点「扫描分身用户」检测当前模拟器的账号列表。</div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="section-head" style="margin-bottom:8px">
+          <h3 style="margin:0">账号列表</h3>
+          <button class="btn btn-ghost" id="btnAddAccount">＋ 添加账号</button>
+        </div>
+        <div id="accountList"></div>
+      </div>
+
+      <div class="card">
+        <div class="detail-bar" style="margin-bottom:8px">
+          <h3 id="accEditTitle" style="margin:0">账号独立设置</h3>
+          <span class="section-hint">未覆盖的设置沿用全局默认；修改后自动保存</span>
+        </div>
+        <div id="accountDetailBody">
+          <div class="section-hint">请先在上方选择一个账号，再编辑它的独立设置。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== 视图：任务设置详情 ======== -->
+    <section class="view" id="view-task-detail">
+      <div class="detail-bar">
+        <button class="btn btn-ghost" id="btnBackTasks">← 返回任务管理</button>
+        <h2 id="taskDetailTitle">任务设置</h2>
+        <span class="section-hint">修改后自动保存</span>
+      </div>
+      <div id="taskDetailBody"></div>
+    </section>
+
+    <!-- ======== 视图：模板与校准 ======== -->
+    <section class="view" id="view-templates">
+      <div class="section-head">
+        <h2>模板与校准</h2>
+        <span class="section-hint">从实时截图框选区域保存为识别模板</span>
+      </div>
+      <div class="tpl-layout">
+        <div class="panel">
+          <div class="panel-head"><h3>框选模板区域</h3></div>
+          <div class="panel-body">
+            <p class="tpl-help">1. 点击右上角「刷新画面」获取当前截图<br>2. 在图片上拖拽框选按钮/图标区域<br>3. 输入模板名称并保存</p>
+            <div class="tpl-crop-wrap" id="tplCropWrap">
+              <div class="shot-empty" id="tplShotEmpty">请先刷新画面</div>
+              <img id="tplImage" style="display:none">
+              <div class="crop-box" id="cropBox" style="display:none"></div>
+            </div>
+            <div class="tpl-form">
+              <input type="text" id="tplName" placeholder="模板名称，如 hourglass_cost_prompt">
+              <button class="btn btn-primary" id="btnSaveTpl">保存模板</button>
+            </div>
+            <div class="tpl-coords" id="tplCoords">框选区域：—</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>已有模板</h3><button class="btn btn-mini" id="btnRefreshTpl">刷新</button></div>
+          <div class="panel-body">
+            <div class="tpl-list" id="tplList"></div>
+          </div>
+        </div>
+      </div>
+      <div class="note-card">
+        <div class="note-ico">⚙</div>
+        <div>
+          <b>推荐的识别模板</b>
+          <p>为提高准确率，建议校准以下模板：<code>hourglass_cost_prompt</code>（沙漏消耗提示）、<code>claim_button</code>（领取按钮）、<code>claim_all_button</code>（一键领取）、<code>wonder_ok_button</code>（得卡确认）、<code>wonder_stamina_zero</code>（活力耗尽）。不配置时使用像素启发式判断。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== 视图：设置 ======== -->
+    <section class="view" id="view-settings">
+      <div class="section-head">
+        <h2>运行设置</h2>
+        <span class="section-hint">修改后点击保存</span>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>模拟器与包名</h3></div>
+        <div class="panel-body settings-grid" id="settingsCore"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>防死循环与超时</h3></div>
+        <div class="panel-body settings-grid" id="settingsSafety"></div>
+      </div>
+      <div class="save-bar">
+        <button class="btn btn-primary" id="btnSaveSettings">保存设置</button>
+        <span class="save-hint" id="saveHint"></span>
+      </div>
+    </section>
+
+    <!-- ======== 视图：关于 ======== -->
+    <section class="view" id="view-about">
+      <div class="about-card">
+        <div class="about-logo">✦</div>
+        <h2>PTCG Pocket 日常指挥台</h2>
+        <p class="about-tag">一个轻量、安全、可校准的日常自动化工具</p>
+        <div class="about-features">
+          <div><b>✓</b> 每日 2 包免费抽卡，绝不消耗沙漏</div>
+          <div><b>✓</b> 每日得卡挑战（限量 + 体力前置判定）</div>
+          <div><b>✓</b> 自动领取全部奖励（礼物盒 / 任务页含活动红点 / 主题收藏）</div>
+          <div><b>✓</b> 每月彩色·黄色沙漏兑换（默认关闭）</div>
+          <div><b>✓</b> 礼物盒领取 / 好友每日分送（优先对方缺卡，默认关闭）</div>
+          <div><b>✓</b> 免费卡包三选一（含同名多封面）/ 得卡挑战按体力识别稀有度</div>
+          <div><b>✓</b> 已拥有高星卡三档策略：跳过 / 备选 / 想要</div>
+          <div><b>✓</b> 体力满且无好卡时是否抽普通卡（可关）/ 未抽到的卡体力不足可付费沙漏（有上限，默认关）</div>
+          <div><b>✓</b> 自动单人对战：随机 / 分级二选一，自动对战、失败重战、课题重战、只打首通（默认关闭）</div>
+          <div><b>✓</b> 多人对战（进入即投降）：图像识别入口与菜单，按设定场数执行（默认关闭）</div>
+          <div><b>✓</b> 分送只送持有 ≥3 张的卡（识别失败跳过，保护稀缺卡）</div>
+          <div><b>✓</b> 活动任务：扫描全部活动，自动完成对战/分送，活动抽卡跳过（默认关闭）</div>
+          <div><b>✓</b> 任务完成后动作：默认保持游戏主界面；可设置返回主屏幕 / 退出游戏 / 退出模拟器 / 退出助手</div>
+          <div><b>✓</b> 启动前自动开启 Clash VPN，登录域名与 PvP 中继直连规则隔离</div>
+          <div><b>✓</b> 多重防死循环：全局超时 / 单步超时 / 卡住检测 / 动作上限</div>
+        </div>
+        <div class="about-note">
+          本工具通过 ADB 控制 MuMu 模拟器，仅模拟人工点击。所有操作均可在界面实时查看与随时停止。
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- 卡住/异常提示弹窗 -->
+<div class="modal-overlay" id="alertModal">
+  <div class="modal-card">
+    <div class="modal-ico" id="alertIco">⚠️</div>
+    <h3 id="alertTitle">任务卡住提示</h3>
+    <p id="alertMsg"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="alertDismiss">知道了</button>
+      <button class="btn btn-stop" id="alertStop">停止运行</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
