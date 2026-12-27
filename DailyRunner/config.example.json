@@ -5,7 +5,8 @@
     "adb_path": "<填你的安装路径>",
     "on_timeout": "ask",
     "on_task_fail": "ask",
-    "elevate_app": true
+    "elevate_app": true,
+    "m7a_update_proxy": ""
   },
   "tasks": [
     {
@@ -40,9 +41,9 @@
       "enabled": true,
       "name": "碧蓝航线 (UU模拟器)",
       "script_name": "ALAS",
-      "exe": "<填你的安装路径>",
-      "args": "gui.py --run alas",
-      "workdir": "<填你的安装路径>",
+      "exe": "<ALAS安装路径>/toolkit/WebApp/alas.exe",
+      "args": "",
+      "workdir": "<ALAS安装路径>",
       "detect_mode": "keep",
       "game_process": "",
       "adb_package": "com.bilibili.azurlane",
@@ -63,7 +64,10 @@
       "click_y": 0,
       "click_delay": 12,
       "click_hint": "开始;启动;Start;运行;一键",
-      "single_instance": false
+      "single_instance": false,
+      "webui_url": "http://127.0.0.1:22267",
+      "webui_on_start": true,
+      "check_port": 0
     },
     {
       "enabled": true,
@@ -180,5 +184,9 @@
       "click_delay": 10,
       "single_instance": false
     }
-  ]
+  ],
+  "daily": {
+    "date": "",
+    "results": {}
+  }
 }

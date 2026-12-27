@@ -7,6 +7,9 @@ __pycache__/
 最近运行日志.txt
 *.log
 
+# 配置自动备份
+config_backups/
+
 # 本地临时文件
 *.tmp
 *.bak
